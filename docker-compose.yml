@@ -1,0 +1,33 @@
+name: caddy
+
+services:
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    container_name: caddy
+    restart: unless-stopped
+    # Shares the host's network, so sites can proxy to apps on 127.0.0.1:PORT.
+    # Listens on 80/tcp, 443/tcp and 443/udp (HTTP/3).
+    network_mode: host
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      PROXY_MODE: ${PROXY_MODE:-direct}
+      HEALTH_PORT: ${HEALTH_PORT:-2020}
+    volumes:
+      # Mount the directory, not the Caddyfile: git replaces files on pull,
+      # which would leave a single-file mount pointing at the old version.
+      - ./conf:/etc/caddy:ro
+      - ./certs:/certs:ro
+      - ./data/data:/data
+      - ./data/config:/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$$HEALTH_PORT/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

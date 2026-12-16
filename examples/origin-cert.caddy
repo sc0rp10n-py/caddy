@@ -1,0 +1,5 @@
+# Use your own certificate (e.g. Cloudflare Origin CA) from ./certs.
+example.com {
+	tls /certs/example.com.pem /certs/example.com.key
+	import app 127.0.0.1:3000
+}

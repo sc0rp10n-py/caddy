@@ -1,0 +1,15 @@
+# Web app and API on one domain, with an upload limit and a blocked path.
+example.com {
+	request_body {
+		max_size 25MB
+	}
+
+	# Internal endpoint: call it on 127.0.0.1 from the host instead.
+	@internal path /api/cron/*
+	respond @internal 404
+
+	@api path /health /v1/*
+	import app @api 127.0.0.1:3001
+
+	import app 127.0.0.1:3000
+}

@@ -1,0 +1,36 @@
+# Shared base config. Sites live in sites/*.caddy; add them with `make site`.
+{
+	email {$ACME_EMAIL}
+
+	# Unix socket inside the container. The default (localhost:2019) would be
+	# open to every process on the host, because the network is shared.
+	admin unix//run/caddy-admin.sock
+
+	servers {
+		import proxy/{$PROXY_MODE:direct}.caddy
+	}
+}
+
+# Reverse proxy with clean client IP headers.
+#
+#   import app 127.0.0.1:3000
+#   import app /api/* 127.0.0.1:3001
+#   import app @matcher 127.0.0.1:3002
+(app) {
+	reverse_proxy {args[:]} {
+		# Overwrite instead of append, so clients cannot spoof their IP.
+		header_up X-Real-IP {client_ip}
+		header_up X-Forwarded-For {client_ip}
+
+		# A reload for one site would otherwise drop WebSockets on all sites.
+		stream_close_delay 5m
+	}
+}
+
+# Health check. Also lets Caddy start before any site is added.
+http://127.0.0.1:{$HEALTH_PORT:2020} {
+	bind 127.0.0.1
+	respond "ok"
+}
+
+import sites/*.caddy

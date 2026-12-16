@@ -1,0 +1,10 @@
+.env
+conf/sites/*.caddy
+data/
+certs/
+backups/
+.staging.*
+.site.lock*
+.agent/
+.cursor/
+.DS_Store
