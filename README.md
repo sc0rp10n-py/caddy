@@ -81,7 +81,7 @@ After `git pull` in this repo, run `make reload`, or `make up` if
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `ACME_EMAIL` | (required) | Contact for certificate issuance |
-| `PROXY_MODE` | `direct` | `direct` or `cloudflare` |
+| `PROXY_MODE` | `direct` | `direct`, `cloudflare` or `cloudfront` |
 | `HEALTH_PORT` | `2020` | Loopback-only health endpoint |
 | `CADDY_IMAGE` | `caddy:2-alpine` | Image override |
 
@@ -99,6 +99,33 @@ pointing straight at the server keep working.
 - Cloudflare's ranges are in
   [conf/proxy/cloudflare.caddy](conf/proxy/cloudflare.caddy). Compare with
   <https://www.cloudflare.com/ips/> now and then.
+
+### CloudFront
+
+For domains behind Amazon CloudFront, set `PROXY_MODE=cloudfront` and run
+`make up`. Apps then see the visitor's IP instead of CloudFront's. Domains
+pointing straight at the server keep working.
+
+- Forward the `Host` header to the origin, and set the origin protocol to
+  **HTTPS only**.
+- For certificates, only the HTTP challenge works, because CloudFront ends TLS.
+  Add a behavior for `/.well-known/acme-challenge/*` that allows HTTP from
+  viewers, has caching off, forwards `Host`, and uses an origin with protocol
+  **HTTP only**. Without it, the redirect to HTTPS reaches a server that has no
+  certificate yet.
+- Optional, per site: skip the challenge that cannot succeed.
+
+  ```caddy
+  tls {
+  	issuer acme {
+  		disable_tlsalpn_challenge
+  	}
+  }
+  ```
+
+- AWS changes its ranges now and then. Refresh them with the command in
+  [conf/proxy/cloudfront.caddy](conf/proxy/cloudfront.caddy), then run
+  `make reload`.
 
 ## Moving from nginx
 

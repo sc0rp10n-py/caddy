@@ -22,6 +22,11 @@
 		header_up X-Real-IP {client_ip}
 		header_up X-Forwarded-For {client_ip}
 
+		# Caddy keeps these two when a trusted proxy sends them, and the proxy
+		# may be passing on a visitor's fake values.
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+
 		# A reload for one site would otherwise drop WebSockets on all sites.
 		stream_close_delay 5m
 	}
